@@ -1,0 +1,23 @@
+WALKTHROUGH: BUILDING THE 5-STAGE RV32I PROCESSOR
+
+STARTING FROM SCRATCH & SETTING THE SCOPE
+Started inside GitHub Codespaces at /workspaces/project-01-rv32i without pre-installed local tools. Kept scope focused on the RV32I base integer ISA and a 5-stage pipeline (IF, ID, EX, MEM, WB) instead of adding unnecessary extensions. Locked in core rules early: x0 is hardwired to zero, reset clears PC and pipeline control/valid state cleanly, and wrong-path instructions are flushed when control flow changes.
+
+BUILDING MODULAR RTL BLOCKS
+Built individual SystemVerilog modules in rtl/ and compiled/simulated them with Icarus Verilog (iverilog -g2012) and vvp:
+- State & memory: pc_reg.sv (PC with reset and stall/enable), imem.sv ($readmemh instruction memory), reg_file.sv (32 x 32-bit registers with x0 = 0), dmem.sv (data memory for LW and SW).
+- Decode & execution: imm_gen.sv (sign-extends I, S, B, U, J immediates), control_unit.sv (decodes control signals), alu.sv (ADD, SUB, SLL, SLT, SLTU, XOR, SRL, SRA, OR, AND).
+- Pipeline latches: pipe_regs.sv (IF/ID, ID/EX, EX/MEM, MEM/WB registers with stall and flush controls).
+
+HANDLING HAZARDS, FORWARDING & BRANCHES
+Connected the stages in rv32i_core.sv with hazard_unit.sv to handle real pipeline conflicts:
+- Data hazards & forwarding: Bypassed results from EX/MEM (EX-to-EX) and MEM/WB (MEM-to-EX) into EX when valid and not writing x0.
+- Load-use hazards: Added a 1-cycle stall (holding PC and IF/ID and inserting a bubble into ID/EX) when an instruction immediately reads data from an LW in EX.
+- Control hazards & flushes: Resolved branches (BEQ, BNE, BLT, BGE, BLTU, BGEU) and jumps (JAL, JALR) in EX, redirecting PC and flushing IF/ID and ID/EX on taken branches or jumps.
+- Added LW/SW decoding in control_unit.sv and debug outputs (dbg_pc, dbg_inst, dbg_wb_valid, dbg_wb_rd, dbg_wb_data) in rv32i_core.sv for clean testbench checks.
+
+ASSEMBLER TOOLING & TESTBENCH VERIFICATION
+Built sw/rv32i_encode.py in Python to encode instructions and resolve labels in .s assembly files into .hex files loaded by $readmemh. Tested from simple programs (prog_basic.hex) up to loops and branches (prog_loop.s, prog_ctrl.hex, prog_branch_all.s) using unit testbenches (tb_pc_reg.sv, tb_reg_file.sv, tb_alu.sv, tb_decode.sv, tb_dmem.sv, tb_pipe_regs.sv, tb_imem.sv, tb_hazard_unit.sv) and integration testbenches (tb_rv32i_core.sv, tb_branch_jump.sv, tb_branch_all.sv, tb_hazards.sv).
+
+AUTOMATION, DOCS & PUBLISHING ON GITHUB
+Added a Makefile (make hex, make test, make all, make clean), .gitignore (*.vvp, *.vcd, __pycache__/), and README.md. Committed the core milestone (a3a1a8d) on main, staged the final branch tests and repo polish, pushed to origin/main, and set repository visibility to public on GitHub.

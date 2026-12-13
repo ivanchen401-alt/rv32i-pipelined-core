@@ -1,0 +1,42 @@
+RV32I INSTRUCTIONS REFERENCE
+
+R-TYPE (REGISTER-TO-REGISTER)
+ADD  : rd = rs1 + rs2
+SUB  : rd = rs1 - rs2
+SLL  : rd = rs1 << rs2[4:0] (logical left shift, 0s shifted in)
+SLT  : rd = ($signed(rs1) < $signed(rs2)) ? 1 : 0 (signed less than)
+SLTU : rd = (rs1 < rs2) ? 1 : 0 (unsigned less than)
+XOR  : rd = rs1 ^ rs2 (bitwise XOR)
+SRL  : rd = rs1 >> rs2[4:0] (logical right shift, 0s shifted in)
+SRA  : rd = $signed(rs1) >>> rs2[4:0] (arithmetic right shift, sign bit preserved)
+OR   : rd = rs1 | rs2 (bitwise OR)
+AND  : rd = rs1 & rs2 (bitwise AND)
+
+I-TYPE (IMMEDIATE ARITHMETIC / LOGIC)
+ADDI  : rd = rs1 + sign_ext(imm12)
+SLTI  : rd = ($signed(rs1) < $signed(sign_ext(imm12))) ? 1 : 0
+SLTIU : rd = (rs1 < sign_ext(imm12)) ? 1 : 0
+XORI  : rd = rs1 ^ sign_ext(imm12)
+ORI   : rd = rs1 | sign_ext(imm12)
+ANDI  : rd = rs1 & sign_ext(imm12)
+SLLI  : rd = rs1 << shamt (logical left shift by imm[4:0])
+SRLI  : rd = rs1 >> shamt (logical right shift by imm[4:0])
+SRAI  : rd = $signed(rs1) >>> shamt (arithmetic right shift by imm[4:0])
+
+U-TYPE (UPPER IMMEDIATES)
+LUI   : rd = {imm20, 12'b0} (load 20-bit immediate into upper bits)
+AUIPC : rd = PC + {imm20, 12'b0} (add upper immediate to current PC)
+
+MEMORY (WORD)
+LW : rd = mem32[rs1 + sign_ext(imm12)] (I-type load word)
+SW : mem32[rs1 + sign_ext(imm12)] = rs2 (S-type store word)
+
+CONTROL FLOW (BRANCHES & JUMPS)
+BEQ  : if (rs1 == rs2) PC = PC + branch_offset (B-type)
+BNE  : if (rs1 != rs2) PC = PC + branch_offset (B-type)
+BLT  : if ($signed(rs1) < $signed(rs2)) PC = PC + branch_offset (B-type)
+BGE  : if ($signed(rs1) >= $signed(rs2)) PC = PC + branch_offset (B-type)
+BLTU : if (rs1 < rs2) PC = PC + branch_offset (B-type)
+BGEU : if (rs1 >= rs2) PC = PC + branch_offset (B-type)
+JAL  : rd = PC + 4; PC = PC + jump_offset (J-type)
+JALR : rd = PC + 4; PC = (rs1 + sign_ext(imm12)) & ~1 (I-type, clears bit 0)

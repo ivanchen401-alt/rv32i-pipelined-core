@@ -1,0 +1,7 @@
+# Compiled Icarus Verilog binaries and waveforms
+*.vvp
+*.vcd
+
+# Python cache
+__pycache__/
+*.py[cod]
